@@ -1,0 +1,66 @@
+@page "/register"
+@using EventEase.Models
+@using EventEase.Services
+@inject UserSessionService SessionService
+@inject EventService EventService
+@inject NavigationManager Navigation
+
+<PageTitle>Register - EventEase</PageTitle>
+
+<div class="container col-md-6">
+    <h2 class="mb-4 text-center">Event Registration</h2>
+    <div class="card shadow-sm p-4">
+        <EditForm Model="@registration" OnValidSubmit="HandleValidSubmit">
+            <DataAnnotationsValidator />
+            
+            <div class="mb-3">
+                <label for="name" class="form-label">Full Name</label>
+                <InputText id="name" class="form-control" @bind-Value="registration.Name" placeholder="Enter your name" />
+                <ValidationMessage For="@(() => registration.Name)" class="text-danger" />
+            </div>
+
+            <div class="mb-3">
+                <label for="email" class="form-label">Email address</label>
+                <InputText id="email" type="email" class="form-control" @bind-Value="registration.Email" placeholder="name@example.com" />
+                <ValidationMessage For="@(() => registration.Email)" class="text-danger" />
+            </div>
+
+            <div class="mb-3">
+                <label for="event" class="form-label">Select Event</label>
+                <InputSelect id="event" class="form-select" @bind-Value="registration.SelectedEvent">
+                    <option value="">Choose an event...</option>
+                    <option value="1">Tech Summit 2026</option>
+                    <option value="2">AI Workshop</option>
+                    <option value="3">Cloud Expo</option>
+                </InputSelect>
+                <ValidationMessage For="@(() => registration.SelectedEvent)" class="text-danger" />
+            </div>
+
+            <button type="submit" class="btn btn-success w-100">Confirm Registration</button>
+        </EditForm>
+
+        @if (isSubmitted)
+        {
+            <div class="alert alert-success mt-3">
+                Registration successful for @registration.Name! Redirecting to Attendance...
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private RegistrationModel registration = new();
+    private bool isSubmitted = false;
+
+    private async Task HandleValidSubmit()
+    {
+        isSubmitted = true;
+        if (int.TryParse(registration.SelectedEvent, out int eventId))
+        {
+            EventService.RegisterAttendee(eventId, registration.Name);
+        }
+        SessionService.SetUser(registration.Name);
+        await Task.Delay(2000);
+        Navigation.NavigateTo("/attendance");
+    }
+}

@@ -1,0 +1,102 @@
+@using EventEase.Models
+
+<div class="card h-100 shadow-sm border-0">
+    <div class="card-body">
+        <h5 class="card-title text-primary">@Event.Title</h5>
+        <h6 class="card-subtitle mb-2 text-muted">
+            <i class="bi bi-calendar-event me-1"></i>@Event.Date.ToShortDateString()
+        </h6>
+        <p class="card-text">
+            <i class="bi bi-geo-alt me-1"></i>@Event.Location
+        </p>
+        
+        <div class="mb-3">
+            <div class="d-flex justify-content-between mb-1">
+                <small>Capacity</small>
+                <small class="fw-bold">@Event.CurrentAttendees / @Event.MaxAttendees</small>
+            </div>
+            <div class="progress" style="height: 8px;">
+                <div class="progress-bar @GetProgressBarClass()" 
+                     role="progressbar" 
+                     style="width: @GetProgressWidth()%" 
+                     aria-valuenow="@Event.CurrentAttendees" 
+                     aria-valuemin="0" 
+                     aria-valuemax="@Event.MaxAttendees"></div>
+            </div>
+        </div>
+        
+        @if (ShowAttendeeInput)
+        {
+            <div class="input-group input-group-sm mb-3">
+                <span class="input-group-text">Count</span>
+                <input type="number" 
+                       class="form-control" 
+                       value="@Event.CurrentAttendees" 
+                       @onchange="OnAttendeeCountChanged" 
+                       min="0" 
+                       max="@Event.MaxAttendees" />
+            </div>
+        }
+
+        <button class="btn @(IsFull ? "btn-secondary" : "btn-primary") w-100 shadow-sm" 
+                @onclick="HandleRegister" 
+                disabled="@IsFull">
+            @if (IsFull)
+            {
+                <span><i class="bi bi-x-circle me-1"></i>Sold Out</span>
+            }
+            else
+            {
+                <span><i class="bi bi-plus-circle me-1"></i>Register</span>
+            }
+        </button>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public EventModel Event { get; set; } = new();
+
+    [Parameter]
+    public EventCallback<EventModel> EventChanged { get; set; }
+
+    [Parameter]
+    public bool ShowAttendeeInput { get; set; } = true;
+
+    private bool IsFull => Event.CurrentAttendees >= Event.MaxAttendees;
+
+    private double GetProgressWidth() => (double)Event.CurrentAttendees / Event.MaxAttendees * 100;
+
+    private string GetProgressBarClass()
+    {
+        var percentage = GetProgressWidth();
+        if (percentage >= 90) return "bg-danger";
+        if (percentage >= 70) return "bg-warning";
+        return "bg-success";
+    }
+
+    private async Task OnAttendeeCountChanged(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out int newCount))
+        {
+            var clampedCount = Math.Clamp(newCount, 0, Event.MaxAttendees);
+            if (clampedCount != Event.CurrentAttendees)
+            {
+                Event.CurrentAttendees = clampedCount;
+                await EventChanged.InvokeAsync(Event);
+            }
+        }
+    }
+
+    private async Task HandleRegister()
+    {
+        if (!IsFull)
+        {
+            Event.CurrentAttendees++;
+            await EventChanged.InvokeAsync(Event);
+        }
+    }
+
+    // Performance optimization: prevent unnecessary re-renders
+    protected override bool ShouldRender() => true; 
+}

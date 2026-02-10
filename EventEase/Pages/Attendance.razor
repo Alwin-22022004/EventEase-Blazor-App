@@ -1,0 +1,76 @@
+@page "/attendance"
+@using EventEase.Services
+@inject UserSessionService SessionService
+@inject EventService EventService
+@implements IDisposable
+
+<PageTitle>Attendance - EventEase</PageTitle>
+
+<div class="container mt-4">
+    <h2>Attendance Tracker</h2>
+    
+    @if (SessionService.IsUserRegistered)
+    {
+        <div class="alert alert-info">
+            Welcome back, <strong>@SessionService.CurrentUserName</strong>!
+            <button class="btn btn-sm btn-link float-end" @onclick="SessionService.ClearUser">Logout</button>
+        </div>
+    }
+
+    <p class="text-muted">Monitor real-time event check-ins and attendee lists.</p>
+    
+    <div class="row">
+        @foreach (var ev in EventService.GetEvents())
+        {
+            <div class="col-md-6 mb-4">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">@ev.Title</h5>
+                        <span class="badge @(ev.CurrentAttendees >= ev.MaxAttendees ? "bg-danger" : "bg-success")">
+                            @ev.CurrentAttendees / @ev.MaxAttendees
+                        </span>
+                    </div>
+                    <div class="card-body">
+                        <h6 class="card-subtitle mb-2 text-muted">Registered Attendees:</h6>
+                        @{
+                            var attendees = EventService.GetAttendeesForEvent(ev.Id);
+                        }
+                        @if (attendees.Any())
+                        {
+                            <ul class="list-group list-group-flush">
+                                @foreach (var attendee in attendees)
+                                {
+                                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                                        @attendee
+                                        <span class="bi bi-person-check text-success"></span>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                        else
+                        {
+                            <p class="text-muted italic">No attendees registered yet.</p>
+                        }
+                    </div>
+                    <div class="card-footer bg-light">
+                        <small class="text-muted">Location: @ev.Location | Date: @ev.Date.ToShortDateString()</small>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        SessionService.OnSessionChanged += StateHasChanged;
+        EventService.OnEventsChanged += StateHasChanged;
+    }
+
+    public void Dispose()
+    {
+        SessionService.OnSessionChanged -= StateHasChanged;
+        EventService.OnEventsChanged -= StateHasChanged;
+    }
+}
